@@ -76,8 +76,8 @@ button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
   #msg{font-size:12px;max-width:28ch}
 }
 @media (max-height:520px) and (orientation:landscape){
-  .gift{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
-  .gift small,#msg{display:none}
+  .gift{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto}
+  .gift small,#msg,.br>div:first-child{display:none}
   .gift strong{font-size:34px}
 }
 </style>
@@ -100,7 +100,7 @@ button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
   <div class="keys">
     <button id="bBurst" type="button">Tim hóa ngân hà</button>
     <button id="bPal" type="button">Đổi màu</button>
-    <button id="bFast" type="button">Tim đập nhanh</button>
+    <button id="bFast" type="button">Tỏa nhanh hơn</button>
     <button id="bMusic" type="button" aria-pressed="false">♪ Bật nhạc</button>
   </div>
 </div>
@@ -166,8 +166,8 @@ void main(){
   float kind=aRnd.z, sd=aRnd.x, ph=aRnd.w; vec3 p=aPos; float bright=1., fade=1.;
   if(kind<.5){
     vec3 n=normalize(p+vec3(0,.05,0));
-    p*=1.+uBeat*.11*(.55+.45*sd);
-    p+=n*uBeat*.06*sd;
+    p*=1.+uBeat*.045*(.6+.4*sd);
+    p+=n*uBeat*.02*sd;
     p+=.018*vec3(sin(uTime*1.7+ph*40.),cos(uTime*1.3+sd*31.),sin(uTime*1.1+ph*23.));
   }else if(kind<1.5){
     float dir=mod(p.z,2.)<1.?1.:-1.;
@@ -185,9 +185,9 @@ void main(){
     fade=smoothstep(0.,.08,life)*pow(1.-life,1.6)*(1.-uMorph);
     bright=1.25;
   }else{
-    float w=sd<.55?uPhase:fract(uPhase-.17);
+    float w=fract(uPhase+floor(sd*3.)/3.); // three evenly spaced waves radiating continuously
     p*=1.06+w*1.9;
-    fade=pow(1.-w,2.4)*smoothstep(0.,.03,w)*(sd<.55?1.:.65)*(1.-uMorph);
+    fade=pow(1.-w,2.)*smoothstep(0.,.12,w)*.8*(1.-uMorph);
     bright=1.4;
   }
   vec3 g=aAlt; float sw=uTime*.35/(.35+length(g.xz)); float c=cos(sw),s=sin(sw);
@@ -202,11 +202,11 @@ void main(){
   vec2 dl=sp-uMouse; float f=exp(-dot(dl,dl)*55.)*.09;
   sp+=normalize(dl+1e-4)*f*(kind<1.5?1.:0.);
   gl_Position=vec4(sp+vec2(0,.1),0,1); // lift scene to leave room for the dedication
-  gl_PointSize=aRnd.y*uPR*persp*(1.+uBeat*.35)*(min(uRes.x,uRes.y)/uPR/900.+.4);
+  gl_PointSize=aRnd.y*uPR*persp*(1.+uBeat*.15)*(min(uRes.x,uRes.y)/uPR/900.+.4);
   float h=uHue+p.y*.04*uSpan+sd*.07*uSpan+(kind>.5&&kind<1.5?.08*uSpan:0.)+m*sd*.25*uSpan;
   h+=kind>2.5&&kind<3.5?.14*sd:0.;
   vCol=hsv(fract(h),(.62+.25*(1.-sd))*(kind>2.5?.75:1.),1.)*bright;
-  vA=((.22+.5*smoothstep(-1.5,1.2,w.z))*(kind<.5?1.+uBeat*.6:1.)+f*6.)*fade;
+  vA=((.22+.5*smoothstep(-1.5,1.2,w.z))*(kind<.5?1.+uBeat*.35:1.)+f*6.)*fade;
 }`;
 const FS = `
 precision mediump float; varying vec3 vCol; varying float vA;
@@ -243,7 +243,7 @@ cv.addEventListener('pointermove',e=>{
 const bBurst=document.getElementById('bBurst'), bFast=document.getElementById('bFast');
 bBurst.onclick=()=>{morphT=morphT?0:1;bBurst.textContent=morphT?'Gom sao thành tim':'Tim hóa ngân hà';};
 document.getElementById('bPal').onclick=()=>{pal=(pal+1)%palettes.length;};
-bFast.onclick=()=>{bpmT=bpmT===72?128:72;bFast.textContent=bpmT===72?'Tim đập nhanh':'Bình tĩnh lại';};
+bFast.onclick=()=>{bpmT=bpmT===72?128:72;bFast.textContent=bpmT===72?'Tỏa nhanh hơn':'Chậm lại';};
 
 /* ---------- romance layer: rotating love notes, drifting hearts, tap-to-send hearts ---------- */
 const notes=['Chúc Ngọc Hà luôn vui vẻ và rạng rỡ','Cảm ơn em vì đã là một người bạn tuyệt vời','Mong mọi điều tốt đẹp sẽ đến với em',
@@ -313,7 +313,8 @@ cv.addEventListener('click',e=>{if(Math.hypot(e.clientX-downX,e.clientY-downY)>6
 addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON')return;if(e.code==='Space'){e.preventDefault();bBurst.click();}});
 
 /* lub-dub heartbeat envelope, phase in [0,1) */
-const beatAt=ph=>Math.exp(-ph*14)+.62*(ph>.17?Math.exp(-(ph-.17)*16):0);
+// smooth breathing pulse (no thump): eased sine over one cycle
+const beatAt=ph=>Math.pow(.5-.5*Math.cos(ph*Math.PI*2),1.4);
 
 /* ---------- ECG strip ---------- */
 const ecg=document.getElementById('ecg').getContext('2d'), hist=new Array(150).fill(0);
@@ -325,7 +326,7 @@ function drawEcg(v){hist.push(v);hist.shift();const W=300,H=72;ecg.clearRect(0,0
 let t0=performance.now(), phase=0, last=t0, bpmEl=document.getElementById('bpm'), rootEl=document.documentElement;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now; const t=(now-t0)/1000;
-  bpm+=(bpmT-bpm)*dt*2; phase=(phase+dt*bpm/60)%1;
+  bpm+=(bpmT-bpm)*dt*2; phase=(phase+dt*bpm/60/2.4)%1; // one slow wave every ~2s
   const beat=reduce?.15:beatAt(phase);
   morph+=(morphT-morph)*dt*1.6;
   const P=palettes[pal]; hue+=((P.h-hue+1.5)%1-.5)*dt*2; span+=(P.s-span)*dt*2;
