@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}</style>
+<title>Gửi Ngọc Hà</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;600&family=Dancing+Script:wght@600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: full-bleed WebGL stage, quiet HUD pinned to corners. Single dark world by choice. */
+:root{
+  --void:#07020a; --wine:#2a0618; --rose:#ff4d8d; --blush:#ffb3cf; --ink:#f6e9f0; --dim:#b48aa0;
+  --display:"Unbounded",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 55%,var(--wine) 0%,var(--void) 62%) var(--void);color:var(--ink);font-family:var(--mono)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas#gl:active{cursor:grabbing}
+.hud{position:fixed;pointer-events:none;display:flex;flex-direction:column;gap:6px;font-size:11px;letter-spacing:.08em;color:var(--dim)}
+.tl{top:calc(18px + env(safe-area-inset-top,0px));left:max(18px,env(safe-area-inset-left,0px))}
+.br{bottom:calc(18px + env(safe-area-inset-bottom,0px));right:max(18px,env(safe-area-inset-right,0px));align-items:flex-end;text-align:right}
+.bl{bottom:calc(18px + env(safe-area-inset-bottom,0px));left:max(18px,env(safe-area-inset-left,0px))}
+h1{margin:0;font-family:var(--display);font-weight:300;font-size:clamp(20px,4vw,34px);letter-spacing:.02em;color:var(--ink)}
+h1 b{font-weight:600;color:var(--rose);text-shadow:0 0 18px rgba(255,77,141,.7)}
+.dims{display:flex;flex-wrap:wrap;gap:4px;max-width:300px}
+.dims span{border:1px solid rgba(255,179,207,.22);border-radius:3px;padding:2px 6px;text-transform:uppercase}
+#bpm{font-family:var(--display);font-size:22px;color:var(--blush);font-variant-numeric:tabular-nums}
+#ecg{width:150px;height:36px}
+.keys{pointer-events:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+button{font:inherit;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);background:rgba(255,77,141,.08);border:1px solid rgba(255,179,207,.3);border-radius:4px;padding:7px 10px;cursor:pointer;backdrop-filter:blur(6px)}
+button:hover{background:rgba(255,77,141,.22)}
+button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
+#fallback{position:fixed;inset:0;display:grid;place-items:center;font-family:var(--display);color:var(--blush)}
+[hidden]{display:none!important}
+/* light rays + halo behind the WebGL heart; brightness rides --beat */
+.rays,.halo{position:fixed;left:50%;top:43%;pointer-events:none;border-radius:50%}
+.rays{width:170vmax;height:170vmax;
+  background:repeating-conic-gradient(from 0deg,rgba(255,92,150,.16) 0deg 3deg,transparent 3deg 11deg,rgba(255,200,225,.07) 11deg 13deg,transparent 13deg 22deg);
+  -webkit-mask:radial-gradient(circle,#000 4%,rgba(0,0,0,.5) 18%,transparent 42%);mask:radial-gradient(circle,#000 4%,rgba(0,0,0,.5) 18%,transparent 42%);
+  opacity:calc(.45 + var(--beat,0)*.55);animation:spin 60s linear infinite}
+.rays.r2{width:150vmax;height:150vmax;animation-duration:90s;animation-direction:reverse;opacity:calc(.3 + var(--beat,0)*.4)}
+.halo{width:min(70vmin,620px);height:min(70vmin,620px);transform:translate(-50%,-50%) scale(calc(1 + var(--beat,0)*.12));
+  background:radial-gradient(circle,rgba(255,77,141,.32),rgba(255,77,141,.08) 45%,transparent 70%);filter:blur(10px)}
+@keyframes spin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.rays{animation:none;transform:translate(-50%,-50%)}}
+/* dedication: centred under the heart, glow driven by --beat from the render loop */
+.gift{position:fixed;left:50%;bottom:calc(clamp(84px,11vh,130px) + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  pointer-events:none;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;width:max-content;max-width:calc(100% - 32px)}
+.gift small{font-size:11px;letter-spacing:.4em;text-transform:uppercase;color:var(--dim)}
+.gift strong{font-family:"Dancing Script",cursive;font-weight:600;font-size:clamp(40px,8vw,76px);line-height:1.05;color:var(--blush);
+  text-shadow:0 0 calc(10px + var(--beat,0)*28px) rgba(255,77,141,calc(.45 + var(--beat,0)*.5)),0 0 2px rgba(255,255,255,.4);
+  animation:rise 2.4s ease-out both}
+#msg{margin:4px 0 0;font-family:var(--display);font-weight:300;font-size:clamp(12px,1.8vw,15px);letter-spacing:.04em;color:var(--ink);
+  opacity:.9;transition:opacity .7s,transform .7s;text-wrap:balance;max-width:34ch}
+#msg.out{opacity:0;transform:translateY(6px)}
+#floaters{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.fh{position:absolute;line-height:1;text-shadow:0 0 10px currentColor;animation:floatUp linear forwards;will-change:transform,opacity}
+@keyframes floatUp{0%{transform:translate(-50%,-50%) scale(.4) rotate(0);opacity:0}
+  12%{opacity:.95;transform:translate(-50%,-50%) scale(1) rotate(0)}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.8) rotate(var(--r));opacity:0}}
+@keyframes rise{from{opacity:.25;letter-spacing:.12em;filter:blur(4px)}to{opacity:1;letter-spacing:0;filter:none}}
+@media (prefers-reduced-motion:reduce){.gift strong{animation:none}}
+@media (max-width:520px){.dims{max-width:200px}#ecg{width:110px}}
+</style>
+</head>
+<body>
+
+<div class="rays" aria-hidden="true"></div><div class="rays r2" aria-hidden="true"></div><div class="halo" aria-hidden="true"></div>
+<canvas id="gl"aria-label="Trái tim hạt 3D đang đập, xoay được bằng chuột"></canvas>
+<div id="fallback" hidden>Trình duyệt không hỗ trợ WebGL</div>
+
+<div id="floaters" aria-hidden="true"></div>
+<div class="gift" id="gift"><small>Gửi</small><strong>Ngọc Hà</strong><p id="msg" aria-live="polite">Chúc Ngọc Hà luôn vui vẻ và rạng rỡ</p></div>
+<div class="hud bl">
+  <div>nhịp tim lúc này</div>
+  <div id="bpm">72 BPM</div>
+  <canvas id="ecg" width="300" height="72"></canvas>
+</div>
+<div class="hud br">
+  <div>Chạm để bật nhạc &amp; thả tim · Kéo để xoay</div>
+  <div class="keys">
+    <button id="bBurst" type="button">Tim hóa ngân hà</button>
+    <button id="bPal" type="button">Đổi màu</button>
+    <button id="bFast" type="button">Tim đập nhanh</button>
+    <button id="bMusic" type="button" aria-pressed="false">♪ Bật nhạc</button>
+  </div>
+</div>
+
+<script>
+(() => {
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', {antialias:false});
+if (!gl) { document.getElementById('fallback').hidden = false; return; }
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- particle generation ---------- */
+const N_HEART = 34000, N_RING = 7000, N_DUST = 2500, N_EMIT = 9000, N_WAVE = 5000;
+const N = N_HEART + N_RING + N_DUST + N_EMIT + N_WAVE;
+const pos = new Float32Array(N*3), alt = new Float32Array(N*3), rnd = new Float32Array(N*4);
+const R = Math.random;
+// classic heart curve x=16sin³t, y=13cos t−5cos2t−2cos3t−cos4t, normalised and centred
+const curve = t => [16*Math.sin(t)**3/17, (13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)+2.5)/17];
+function galaxy(i){ // spiral arms target for "burst" mode
+  const arm = (i % 4) * Math.PI/2, r = Math.pow(R(),0.6)*2.4 + 0.05;
+  const a = arm + r*2.2 + (R()-.5)*0.6/(r+.3);
+  alt[i*3] = Math.cos(a)*r; alt[i*3+1] = (R()-.5)*0.18*(2.5-r); alt[i*3+2] = Math.sin(a)*r;
+}
+let i = 0;
+// 50% bright outline, 35% puffy 3D surface, 15% inner glow fill
+for (; i < N_HEART; i++) {
+  const k = i / N_HEART, [cx, cy] = curve(R()*Math.PI*2);
+  let s, z;
+  if (k < .5) { s = 1 - R()*R()*.06; z = (R()*2-1)*.06; }
+  else if (k < .85) { s = Math.sqrt(R()); z = (R()<.5?-1:1)*.32*Math.sqrt(1-s*s); }
+  else { s = Math.sqrt(R())*.95; z = (R()*2-1)*.3*Math.sqrt(1-s*s); }
+  pos.set([cx*s, cy*s, z], i*3);
+  galaxy(i);
+  rnd.set([R(), k < .5 ? 1.4 + R()*2.2 : 0.8 + R()*1.5, 0, R()], i*4);
+}
+for (; i < N_HEART + N_RING; i++) {
+  const k = i % 3;
+  pos.set([1.18 + k*0.17 + (R()-.5)*0.07*(1+R()*3), R()*Math.PI*2, k], i*3);
+  galaxy(i); rnd.set([R(), 0.7 + R()*1.6, 1, R()], i*4);
+}
+for (; i < N_HEART + N_RING + N_DUST; i++) {
+  pos.set([(R()-.5)*7, (R()-.5)*6, (R()-.5)*5], i*3);
+  alt.set([pos[i*3], pos[i*3+1], pos[i*3+2]], i*3); rnd.set([R(), 0.6 + R()*1.4, 2, R()], i*4);
+}
+// kind 3: sparks streaming outward from the outline; kind 4: heart-shaped shockwave per beat
+for (; i < N; i++) {
+  const [cx, cy] = curve(R()*Math.PI*2), wave = i >= N - N_WAVE;
+  pos.set([cx, cy, (R()*2-1)*(wave ? .03 : .12)], i*3);
+  alt.set([pos[i*3], pos[i*3+1], pos[i*3+2]], i*3);
+  rnd.set([R(), wave ? 1.6 + R()*1.8 : 1 + R()*2.4, wave ? 4 : 3, R()], i*4);
+}
+
+/* ---------- shaders ---------- */
+const VS = `
+precision highp float;
+attribute vec3 aPos; attribute vec3 aAlt; attribute vec4 aRnd;
+uniform float uTime,uBeat,uMorph,uPR,uHue,uSpan,uPhase; uniform mat3 uRot; uniform vec2 uRes,uMouse;
+varying vec3 vCol; varying float vA;
+vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);return v*mix(vec3(1),k,s);}
+mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);}
+mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0,-s,c,0,0,0,1);}
+void main(){
+  float kind=aRnd.z, sd=aRnd.x, ph=aRnd.w; vec3 p=aPos; float bright=1., fade=1.;
+  if(kind<.5){
+    vec3 n=normalize(p+vec3(0,.05,0));
+    p*=1.+uBeat*.11*(.55+.45*sd);
+    p+=n*uBeat*.06*sd;
+    p+=.018*vec3(sin(uTime*1.7+ph*40.),cos(uTime*1.3+sd*31.),sin(uTime*1.1+ph*23.));
+  }else if(kind<1.5){
+    float dir=mod(p.z,2.)<1.?1.:-1.;
+    float a=p.y+uTime*(.22+sd*.12)*dir, r=p.x*(1.+uBeat*.05);
+    vec3 q=vec3(cos(a)*r,sin(a*4.+uTime*2.+p.z)*.03,sin(a)*r);
+    p=rz(p.z*2.1+.3)*rx(1.15+p.z*.45)*q;
+    bright=.55+.45*sin(a*3.+uTime*3.);
+  }else if(kind<2.5){
+    p.y=mod(p.y+uTime*.04*(sd+.3)+3.,6.)-3.; bright=.35;
+  }else if(kind<3.5){
+    float life=fract(uTime*(.16+sd*.22)+ph*7.);
+    float a=life*(1.5+sd)*(ph>.5?1.:-1.); float c=cos(a),s=sin(a);
+    p.xy=mat2(c,-s,s,c)*p.xy*(1.+life*life*2.6+uBeat*.1);
+    p.y+=life*.35; p.z*=1.+life*4.;
+    fade=smoothstep(0.,.08,life)*pow(1.-life,1.6)*(1.-uMorph);
+    bright=1.25;
+  }else{
+    float w=sd<.55?uPhase:fract(uPhase-.17);
+    p*=1.06+w*1.9;
+    fade=pow(1.-w,2.4)*smoothstep(0.,.03,w)*(sd<.55?1.:.65)*(1.-uMorph);
+    bright=1.4;
+  }
+  vec3 g=aAlt; float sw=uTime*.35/(.35+length(g.xz)); float c=cos(sw),s=sin(sw);
+  g.xz=mat2(c,-s,s,c)*g.xz; g=rx(.55)*g;
+  float m=uMorph*(kind>1.5?0.:1.);
+  if(fade<.002){gl_Position=vec4(2,2,2,1);gl_PointSize=0.;return;}
+  m=smoothstep(0.,1.,clamp(m*1.3-sd*.3,0.,1.));
+  p=mix(p,g,m);
+  vec3 w=uRot*p;
+  float persp=3.3/(3.9-w.z);
+  vec2 sp=w.xy*persp*.8; sp.x*=uRes.y/uRes.x;
+  vec2 dl=sp-uMouse; float f=exp(-dot(dl,dl)*55.)*.09;
+  sp+=normalize(dl+1e-4)*f*(kind<1.5?1.:0.);
+  gl_Position=vec4(sp+vec2(0,.1),0,1); // lift scene to leave room for the dedication
+  gl_PointSize=aRnd.y*uPR*persp*(1.+uBeat*.35)*(uRes.y/900.+.4);
+  float h=uHue+p.y*.04*uSpan+sd*.07*uSpan+(kind>.5&&kind<1.5?.08*uSpan:0.)+m*sd*.25*uSpan;
+  h+=kind>2.5&&kind<3.5?.14*sd:0.;
+  vCol=hsv(fract(h),(.62+.25*(1.-sd))*(kind>2.5?.75:1.),1.)*bright;
+  vA=((.22+.5*smoothstep(-1.5,1.2,w.z))*(kind<.5?1.+uBeat*.6:1.)+f*6.)*fade;
+}`;
+const FS = `
+precision mediump float; varying vec3 vCol; varying float vA;
+void main(){float d=length(gl_PointCoord-.5); if(d>.5)discard;
+float g=pow(1.-d*2.,2.2); float core=smoothstep(.16,0.,d);
+vec3 c=(vCol*g+vec3(core)*.6)*vA*.8;
+gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}`;
+
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
+  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;}
+const pr = gl.createProgram();
+try { gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr); }
+catch(e){ console.error(e); document.getElementById('fallback').hidden=false; return; }
+gl.useProgram(pr);
+function attr(name,data,size){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  const l=gl.getAttribLocation(pr,name);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,0,0);}
+attr('aPos',pos,3); attr('aAlt',alt,3); attr('aRnd',rnd,4);
+const U={}; ['uTime','uBeat','uPhase','uMorph','uPR','uHue','uSpan','uRot','uRes','uMouse'].forEach(n=>U[n]=gl.getUniformLocation(pr,n));
+gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE);
+
+/* ---------- state & interaction ---------- */
+const palettes=[{h:.94,s:1},{h:.9,s:.5},{h:.52,s:2.2},{h:.08,s:.9},{h:.75,s:1.8}];
+let pal=0, hue=palettes[0].h, span=1, morph=0, morphT=0, bpm=72, bpmT=72;
+let yaw=0, pitch=-.12, vy=.0, dragging=false, lx=0, ly=0, mouse=[9,9], mouseT=[9,9];
+const pr2=Math.min(devicePixelRatio||1,2);
+function resize(){cv.width=innerWidth*pr2;cv.height=innerHeight*pr2;gl.viewport(0,0,cv.width,cv.height);}
+addEventListener('resize',resize); resize();
+cv.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointerup',()=>dragging=false);
+cv.addEventListener('pointerleave',()=>mouseT=[9,9]);
+cv.addEventListener('pointermove',e=>{
+  mouseT=[e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1)];
+  if(!dragging)return; vy=(e.clientX-lx)*.006; yaw+=vy; pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-ly)*.005)); lx=e.clientX; ly=e.clientY;});
+const bBurst=document.getElementById('bBurst'), bFast=document.getElementById('bFast');
+bBurst.onclick=()=>{morphT=morphT?0:1;bBurst.textContent=morphT?'Gom sao thành tim':'Tim hóa ngân hà';};
+document.getElementById('bPal').onclick=()=>{pal=(pal+1)%palettes.length;};
+bFast.onclick=()=>{bpmT=bpmT===72?128:72;bFast.textContent=bpmT===72?'Tim đập nhanh':'Bình tĩnh lại';};
+
+/* ---------- romance layer: rotating love notes, drifting hearts, tap-to-send hearts ---------- */
+const notes=['Chúc Ngọc Hà luôn vui vẻ và rạng rỡ','Cảm ơn em vì đã là một người bạn tuyệt vời','Mong mọi điều tốt đẹp sẽ đến với em',
+  'Cười nhiều lên nhé, em cười xinh lắm','Chạm vào màn hình để nhận thêm tim nhé'];
+const msgEl=document.getElementById('msg'), floaters=document.getElementById('floaters');
+let noteI=0;
+setInterval(()=>{msgEl.classList.add('out');setTimeout(()=>{noteI=(noteI+1)%notes.length;msgEl.textContent=notes[noteI];msgEl.classList.remove('out');},700);},4500);
+const tints=['#ff4d8d','#ffb3cf','#ff8fb8','#ffd6e6','#ff6fa5'];
+function spawnHeart(x,y,burst){
+  if(floaters.childElementCount>90)return;
+  const h=document.createElement('span'); h.textContent='♥'; h.className='fh';
+  const a=Math.random()*Math.PI*2, d=burst?60+Math.random()*120:0;
+  h.style.cssText=`left:${x}px;top:${y}px;color:${tints[Math.random()*tints.length|0]};font-size:${burst?14+Math.random()*22:10+Math.random()*18}px;`+
+    `--dx:${Math.cos(a)*d+(burst?0:(Math.random()-.5)*80)}px;--dy:${burst?Math.sin(a)*d-80:-(innerHeight*.9)}px;--r:${(Math.random()-.5)*70}deg;`+
+    `animation-duration:${burst?1.6+Math.random():7+Math.random()*6}s`;
+  h.addEventListener('animationend',()=>h.remove()); floaters.appendChild(h);
+}
+if(!reduce) setInterval(()=>spawnHeart(Math.random()*innerWidth,innerHeight+20,false),650);
+let downX=0,downY=0;
+cv.addEventListener('pointerdown',e=>{downX=e.clientX;downY=e.clientY;});
+/* ---------- soft music box: synthesized with Web Audio, tempo follows the heartbeat ---------- */
+const bMusic=document.getElementById('bMusic');
+const chords=[[60,64,67],[55,59,62],[57,60,64],[53,57,60]]; // C – G – Am – F
+const arp=[0,1,2,1,0,2,1,2]; let ac=null, master, verb, step=0, nextT=0, musicOn=false, userMuted=false, timer=0;
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function initAudio(){
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain(); master.gain.value=0; master.connect(ac.destination);
+  // simple generated reverb tail
+  verb=ac.createConvolver(); const len=ac.sampleRate*3.2, ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let k=0;k<len;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/len,3);}
+  verb.buffer=ir; const wet=ac.createGain(); wet.gain.value=.55; verb.connect(wet); wet.connect(master);
+}
+function voice(midi,t,vol,dur,type){
+  const o=ac.createOscillator(), o2=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.value=hz(midi); o2.type='sine'; o2.frequency.value=hz(midi)*(type==='sine'?4.01:2);
+  const g2=ac.createGain(); g2.gain.value=type==='sine'?.12:.3; o2.connect(g2); g2.connect(g); o.connect(g);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+(type==='sine'?.006:1.2));
+  g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  g.connect(master); g.connect(verb); o.start(t); o2.start(t); o.stop(t+dur+.1); o2.stop(t+dur+.1);
+}
+function schedule(){
+  const dt=30/bpm; // eighth notes locked to the current heart rate
+  if(nextT<ac.currentTime) nextT=ac.currentTime+.05; // skip notes missed while hidden
+  while(nextT<ac.currentTime+.25){
+    const ch=chords[Math.floor(step/16)%4], s=step%16;
+    if(s===0) ch.forEach(n=>voice(n-12,nextT,.035,dt*17,'triangle'));         // warm pad
+    voice(ch[arp[s%8]]+12,nextT,.07,1.8,'sine');                                  // music-box arpeggio
+    if(s%4===0&&Math.random()<.6) voice(ch[(Math.random()*3)|0]+24,nextT+dt*.5,.045,2.4,'sine'); // sparkle melody
+    nextT+=dt; step++;
+  }
+}
+function setMusic(on){
+  if(on&&!ac) initAudio();
+  if(!ac) return;
+  musicOn=on; bMusic.textContent=on?'♪ Tắt nhạc':'♪ Bật nhạc'; bMusic.setAttribute('aria-pressed',on);
+  const t=ac.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value,t);
+  if(on){ac.resume(); nextT=Math.max(nextT,t+.05); master.gain.linearRampToValueAtTime(.8,t+2.5); clearInterval(timer); timer=setInterval(schedule,100);}
+  else{master.gain.linearRampToValueAtTime(0,t+.8); setTimeout(()=>{if(!musicOn){clearInterval(timer);ac.suspend();}},900);}
+}
+bMusic.onclick=e=>{e.stopPropagation(); userMuted=musicOn; setMusic(!musicOn);};
+// browsers only allow sound after a tap, so start on the first one anywhere
+addEventListener('pointerdown',function first(e){ if(e.target!==bMusic&&!userMuted&&!musicOn) try{setMusic(true);}catch(err){console.error(err);} removeEventListener('pointerdown',first); });
+document.addEventListener('visibilitychange',()=>{ if(!ac) return; if(document.hidden) ac.suspend(); else if(musicOn) ac.resume(); });
+
+cv.addEventListener('click',e=>{if(Math.hypot(e.clientX-downX,e.clientY-downY)>6)return;for(let k=0;k<14;k++)spawnHeart(e.clientX,e.clientY,true);});
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON')return;if(e.code==='Space'){e.preventDefault();bBurst.click();}});
+
+/* lub-dub heartbeat envelope, phase in [0,1) */
+const beatAt=ph=>Math.exp(-ph*14)+.62*(ph>.17?Math.exp(-(ph-.17)*16):0);
+
+/* ---------- ECG strip ---------- */
+const ecg=document.getElementById('ecg').getContext('2d'), hist=new Array(150).fill(0);
+function drawEcg(v){hist.push(v);hist.shift();const W=300,H=72;ecg.clearRect(0,0,W,H);
+  ecg.strokeStyle='rgba(255,179,207,.9)';ecg.lineWidth=2;ecg.shadowColor='#ff4d8d';ecg.shadowBlur=8;ecg.beginPath();
+  hist.forEach((y,k)=>{const X=k*2,Y=H*.7-y*H*.6;k?ecg.lineTo(X,Y):ecg.moveTo(X,Y);});ecg.stroke();}
+
+/* ---------- loop ---------- */
+let t0=performance.now(), phase=0, last=t0, bpmEl=document.getElementById('bpm'), rootEl=document.documentElement;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now; const t=(now-t0)/1000;
+  bpm+=(bpmT-bpm)*dt*2; phase=(phase+dt*bpm/60)%1;
+  const beat=reduce?.15:beatAt(phase);
+  morph+=(morphT-morph)*dt*1.6;
+  const P=palettes[pal]; hue+=((P.h-hue+1.5)%1-.5)*dt*2; span+=(P.s-span)*dt*2;
+  // gentle sway so the heart always faces the viewer; drag offsets ease back after release
+  if(!dragging){vy*=.92; yaw+=vy; yaw*=1-dt*1.2; pitch+=(-.08-pitch)*dt*1.2;}
+  const ry=yaw+Math.sin(t*.6)*(reduce?.1:.45);
+  mouse[0]+=(mouseT[0]-mouse[0])*.15; mouse[1]+=(mouseT[1]-mouse[1])*.15;
+  const cy=Math.cos(ry),sy=Math.sin(ry),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  // column-major R = Rx(pitch)·Ry(yaw)
+  gl.uniformMatrix3fv(U.uRot,false,[cy,sp*sy,-cp*sy, 0,cp,sp, sy,-sp*cy,cp*cy]);
+  gl.uniform1f(U.uTime,t); gl.uniform1f(U.uBeat,beat); gl.uniform1f(U.uPhase,reduce?.99:phase); gl.uniform1f(U.uMorph,morph);
+  gl.uniform1f(U.uPR,pr2); gl.uniform1f(U.uHue,hue+Math.sin(t*.15)*.02); gl.uniform1f(U.uSpan,span);
+  gl.uniform2f(U.uRes,cv.width,cv.height); gl.uniform2f(U.uMouse,mouse[0],mouse[1]);
+  gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS,0,N);
+  rootEl.style.setProperty('--beat',beat.toFixed(3));
+  drawEcg(beat); bpmEl.textContent=Math.round(bpm)+' BPM';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
