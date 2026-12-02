@@ -63,7 +63,23 @@ button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
   100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.8) rotate(var(--r));opacity:0}}
 @keyframes rise{from{opacity:.25;letter-spacing:.12em;filter:blur(4px)}to{opacity:1;letter-spacing:0;filter:none}}
 @media (prefers-reduced-motion:reduce){.gift strong{animation:none}}
-@media (max-width:520px){.dims{max-width:200px}#ecg{width:110px}}
+/* phones: BPM moves to the top, controls become a centred 2x2 grid, the name sits above them */
+@media (max-width:600px){
+  .bl{top:calc(14px + env(safe-area-inset-top,0px));bottom:auto;gap:2px}
+  .bl #ecg{width:96px;height:24px}
+  #bpm{font-size:18px}
+  .br{left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));align-items:stretch;text-align:center}
+  .keys{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  button{padding:10px 6px;font-size:10px}
+  .gift{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
+  .gift strong{font-size:clamp(40px,13vw,58px)}
+  #msg{font-size:12px;max-width:28ch}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .gift{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .gift small,#msg{display:none}
+  .gift strong{font-size:34px}
+}
 </style>
 </head>
 <body>
@@ -182,11 +198,11 @@ void main(){
   p=mix(p,g,m);
   vec3 w=uRot*p;
   float persp=3.3/(3.9-w.z);
-  vec2 sp=w.xy*persp*.8; sp.x*=uRes.y/uRes.x;
+  vec2 sp=w.xy*persp*.8*min(1.,uRes.x/uRes.y*1.25); sp.x*=uRes.y/uRes.x; // fit width on portrait screens
   vec2 dl=sp-uMouse; float f=exp(-dot(dl,dl)*55.)*.09;
   sp+=normalize(dl+1e-4)*f*(kind<1.5?1.:0.);
   gl_Position=vec4(sp+vec2(0,.1),0,1); // lift scene to leave room for the dedication
-  gl_PointSize=aRnd.y*uPR*persp*(1.+uBeat*.35)*(uRes.y/900.+.4);
+  gl_PointSize=aRnd.y*uPR*persp*(1.+uBeat*.35)*(min(uRes.x,uRes.y)/uPR/900.+.4);
   float h=uHue+p.y*.04*uSpan+sd*.07*uSpan+(kind>.5&&kind<1.5?.08*uSpan:0.)+m*sd*.25*uSpan;
   h+=kind>2.5&&kind<3.5?.14*sd:0.;
   vCol=hsv(fract(h),(.62+.25*(1.-sd))*(kind>2.5?.75:1.),1.)*bright;
