@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}</style>
-<title>Gửi Ngọc Hà</title>
+<title>Gửi Em</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;600&family=Dancing+Script:wght@600&family=JetBrains+Mono:wght@400&display=swap">
@@ -53,6 +53,8 @@ button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
 .gift strong{font-family:"Dancing Script",cursive;font-weight:600;font-size:clamp(40px,8vw,76px);line-height:1.05;color:var(--blush);
   text-shadow:0 0 calc(10px + var(--beat,0)*28px) rgba(255,77,141,calc(.45 + var(--beat,0)*.5)),0 0 2px rgba(255,255,255,.4);
   animation:rise 2.4s ease-out both}
+.hrt{display:inline-block;font-family:system-ui,sans-serif;font-size:.62em;vertical-align:.2em;color:var(--rose);
+  transform:scale(calc(1 + var(--beat,0)*.18))}
 #msg{margin:4px 0 0;font-family:var(--display);font-weight:300;font-size:clamp(12px,1.8vw,15px);letter-spacing:.04em;color:var(--ink);
   opacity:.9;transition:opacity .7s,transform .7s;text-wrap:balance;max-width:34ch}
 #msg.out{opacity:0;transform:translateY(6px)}
@@ -89,7 +91,7 @@ button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
 <div id="fallback" hidden>Trình duyệt không hỗ trợ WebGL</div>
 
 <div id="floaters" aria-hidden="true"></div>
-<div class="gift" id="gift"><small>Gửi</small><strong>Ngọc Hà</strong><p id="msg" aria-live="polite">Chúc Ngọc Hà luôn vui vẻ và rạng rỡ</p></div>
+<div class="gift" id="gift"><small>Gửi</small><strong>Em <span class="hrt" aria-hidden="true">♥</span></strong><p id="msg" aria-live="polite">Chúc em luôn vui vẻ và rạng rỡ</p></div>
 <div class="hud bl">
   <div>nhịp tim lúc này</div>
   <div id="bpm">72 BPM</div>
@@ -246,7 +248,7 @@ document.getElementById('bPal').onclick=()=>{pal=(pal+1)%palettes.length;};
 bFast.onclick=()=>{bpmT=bpmT===72?128:72;bFast.textContent=bpmT===72?'Tỏa nhanh hơn':'Chậm lại';};
 
 /* ---------- romance layer: rotating love notes, drifting hearts, tap-to-send hearts ---------- */
-const notes=['Chúc Ngọc Hà luôn vui vẻ và rạng rỡ','Cảm ơn em vì đã là một người bạn tuyệt vời','Mong mọi điều tốt đẹp sẽ đến với em',
+const notes=['Chúc em luôn vui vẻ và rạng rỡ','Cảm ơn em vì đã là một người bạn tuyệt vời','Mong mọi điều tốt đẹp sẽ đến với em',
   'Cười nhiều lên nhé, em cười xinh lắm','Chạm vào màn hình để nhận thêm tim nhé'];
 const msgEl=document.getElementById('msg'), floaters=document.getElementById('floaters');
 let noteI=0;
